@@ -24,21 +24,23 @@ textarea{min-height:65px}
 #gameQuestion{background:linear-gradient(120deg,#153b76,#071a3a);border:2px solid #d5a52b;border-radius:40px;padding:28px 20px;text-align:center;font-size:clamp(21px,3vw,32px);min-height:130px;display:grid;place-items:center;margin:15px 0}
 .answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .answer{min-height:66px;text-align:left;font-size:17px;border-radius:35px;background:linear-gradient(90deg,#173b76,#071a3a);border:2px solid #d5a52b;padding:15px 20px}
-.answer.selected{background:#b47a13;color:white}
+.answer.selected{background:#b47a13}
 .answer.correct{background:#168044;border-color:#65e99c}
 .answer.wrong{background:#a32626;border-color:#ff8c8c}
 .answer.removed{visibility:hidden}
 #ladder{display:flex;flex-direction:column-reverse;gap:5px}
-.level{padding:8px 10px;text-align:center;border-radius:6px;background:#102b56;font-size:14px;border:1px solid #254b80}
-.level.active{background:#d39c20;color:#111;font-weight:bold;border-color:#ffe58a}
+.level{padding:8px;text-align:center;border-radius:6px;background:#102b56;font-size:14px;border:1px solid #254b80}
+.level.active{background:#d39c20;color:#111;font-weight:bold}
 .level.safe{color:#ffd76a}
 #lifelines{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:15px 0}
 #lifelines button{border-radius:50%;width:95px;height:58px;font-weight:bold}
-#hostMessage{text-align:center;color:#ffd76a;font-size:19px;min-height:30px;margin:12px}
-.editorItem{border:1px solid #34517d;padding:12px;border-radius:9px;margin:12px 0}
+#message{text-align:center;color:#ffd76a;font-size:19px;min-height:30px;margin:12px}
 .small{font-size:13px;color:#b9c9e5}
-#hostControls{border:1px dashed #d5a52b;padding:12px;border-radius:10px;margin-top:15px}
-#hostControls h3{margin-top:0;color:#ffd76a}
+.editorItem{border:1px solid #34517d;padding:12px;border-radius:9px;margin:12px 0}
+#hostStatus{font-size:20px;color:#ffd76a;margin:15px 0}
+#hostQuestion{font-size:22px;margin:15px 0}
+#hostControls button{margin:3px}
+#playerHeader{background:#02091c}
 @media(max-width:750px){
 #gameLayout{grid-template-columns:1fr}
 #ladder{display:grid;grid-template-columns:repeat(3,1fr)}
@@ -47,24 +49,48 @@ textarea{min-height:65px}
 </style>
 </head>
 <body>
-<header>
+
+<header id="header">
 <img id="logo" class="hidden" alt="Логотип">
 <h1 id="gameTitle">КТО ХОЧЕТ СТАТЬ МИЛЛИОНЕРОМ?</h1>
 </header>
+
 <main>
 
 <section id="menu" class="panel">
 <h2>Главное меню</h2>
 <div class="row">
-<button onclick="startGame()">Начать игру</button>
+<button onclick="startGame()">Начать новую игру</button>
+<button onclick="showHost()">Пульт ведущего</button>
+</div>
+<div class="row">
 <button onclick="showEditor()">Редактор вопросов</button>
 <button onclick="showSettings()">Оформление</button>
 </div>
-<p class="small">Игра рассчитана на 15 вопросов. Ведущий управляет ходом игры.</p>
+<p class="small">Экран игроков открывается в отдельном окне. Управление остаётся у ведущего.</p>
 </section>
 
-<section id="game" class="hidden">
-<div class="panel">
+<section id="host" class="panel hidden">
+<h2>Пульт ведущего</h2>
+<div id="hostStatus">Игра ещё не началась</div>
+<div id="hostQuestion"></div>
+<div id="hostSelected" class="small"></div>
+<div class="row">
+<button onclick="openPlayer()">Открыть экран игроков</button>
+<button onclick="revealAnswer()">Показать правильный ответ</button>
+</div>
+<div class="row">
+<button onclick="nextQuestion()">Следующий вопрос →</button>
+<button onclick="finishGame()">Завершить игру</button>
+</div>
+<div class="row">
+<button onclick="resetGame()">Начать заново</button>
+<button onclick="backMenu()">Главное меню</button>
+</div>
+<p class="small">Правильный ответ виден только ведущему в редакторе вопросов. На экране игроков он откроется после нажатия соответствующей кнопки.</p>
+</section>
+
+<section id="playerScreen" class="hidden">
 <div id="gameLayout">
 <div>
 <div id="questionNumber" class="small"></div>
@@ -75,33 +101,16 @@ textarea{min-height:65px}
 <button id="lifeAudience" onclick="useAudience()">Зал</button>
 <button id="lifeFriend" onclick="useFriend()">Друг</button>
 </div>
-<div id="hostMessage"></div>
-<div class="row">
-<button onclick="backMenu()">В меню</button>
+<div id="message"></div>
 <button onclick="toggleFullscreen()">Полный экран</button>
 </div>
-</div>
 <div id="ladder"></div>
-</div>
-
-<div id="hostControls">
-<h3>Пульт ведущего</h3>
-<div class="row">
-<button onclick="revealAnswer()">Показать правильный ответ</button>
-<button onclick="nextQuestion()">Следующий вопрос →</button>
-</div>
-<div class="row">
-<button onclick="finishGame()">Завершить игру</button>
-<button onclick="resetGame()">Начать заново</button>
-</div>
-<p class="small">Ведущий может показать правильный ответ, когда игрок окончательно выбрал вариант.</p>
-</div>
 </div>
 </section>
 
 <section id="editor" class="panel hidden">
 <h2>Редактор вопросов</h2>
-<p class="small">Измени вопросы, ответы и правильный вариант. Не забудь сохранить изменения.</p>
+<p class="small">Для игры необходимо минимум 15 вопросов.</p>
 <div id="questionList"></div>
 <div class="row">
 <button onclick="addQuestion()">+ Добавить вопрос</button>
@@ -132,6 +141,7 @@ textarea{min-height:65px}
 </section>
 
 </main>
+
 <script>
 const defaults=[
 ["Какого цвета небо в ясный день?",["Синее","Зелёное","Красное","Жёлтое"],0],
@@ -153,157 +163,299 @@ const defaults=[
 
 const prizes=[1000,2000,3000,5000,10000,15000,25000,50000,100000,200000,300000,400000,500000,750000,1000000];
 const safeLevels=[4,9];
-let questions=JSON.parse(localStorage.getItem("millionQuestions")||"null")||defaults.map(q=>({q:q[0],a:q[1],c:q[2]}));
-let current=0,selected=null,revealed=false,gameOver=false;
-let used={fifty:false,audience:false,friend:false};
-let hiddenAnswers=[];
 const $=id=>document.getElementById(id);
+const playerMode=new URLSearchParams(location.search).get("screen")==="player";
 
-function hideAll(){["menu","game","editor","settings"].forEach(x=>$(x).classList.add("hidden"))}
-function backMenu(){hideAll();$("menu").classList.remove("hidden")}
-function prize(i){return (prizes[i]||0).toLocaleString("ru-RU")+" €"}
+let questions=JSON.parse(localStorage.getItem("millionQuestions")||"null")||defaults.map(q=>({q:q[0],a:q[1],c:q[2]}));
 
-function startGame(){
-if(questions.length<15){alert("Для игры нужно минимум 15 вопросов. Сейчас: "+questions.length);return}
-current=0;selected=null;revealed=false;gameOver=false;
-used={fifty:false,audience:false,friend:false};
-hideAll();$("game").classList.remove("hidden");
-updateLifelines();renderQuestion();
+let state={
+current:0,selected:null,revealed:false,gameOver:false,
+used:{fifty:false,audience:false,friend:false},
+hiddenAnswers:[],message:"Ожидание начала игры",started:false
+};
+
+let channel=null;
+try{channel=new BroadcastChannel("millionaire_game_channel")}catch(e){}
+
+function saveState(){
+localStorage.setItem("millionGameState",JSON.stringify(state));
+channel?.postMessage(state);
+render();
 }
 
-function renderQuestion(){
-selected=null;revealed=false;hiddenAnswers=[];
-let q=questions[current];
-$("questionNumber").textContent="ВОПРОС "+(current+1)+" ИЗ 15";
+function loadState(data){
+if(!data)return;
+state=data;
+render();
+}
+
+if(channel){
+channel.onmessage=e=>loadState(e.data);
+}
+
+window.addEventListener("storage",e=>{
+if(e.key==="millionGameState"&&e.newValue){
+try{loadState(JSON.parse(e.newValue))}catch(err){}
+}
+});
+
+function hideAll(){
+["menu","host","playerScreen","editor","settings"].forEach(x=>$(x).classList.add("hidden"));
+}
+
+function backMenu(){
+hideAll();
+$("menu").classList.remove("hidden");
+}
+
+function showHost(){
+if(playerMode)return;
+hideAll();
+$("host").classList.remove("hidden");
+render();
+}
+
+function openPlayer(){
+let w=window.open(location.pathname+"?screen=player","millionairePlayer");
+if(!w)alert("Браузер заблокировал новое окно. Разреши всплывающие окна для этого сайта.");
+}
+
+function startGame(){
+if(playerMode)return;
+if(questions.length<15){
+alert("Для игры нужно минимум 15 вопросов.");
+return;
+}
+state={
+current:0,selected:null,revealed:false,gameOver:false,
+used:{fifty:false,audience:false,friend:false},
+hiddenAnswers:[],message:"Выберите один вариант ответа",
+started:true
+};
+saveState();
+showHost();
+openPlayer();
+}
+
+function resetGame(){startGame()}
+
+function prize(i){
+return (prizes[i]||0).toLocaleString("ru-RU")+" €";
+}
+
+function render(){
+if(!state.started)return;
+if(playerMode){
+hideAll();
+$("playerScreen").classList.remove("hidden");
+renderPlayer();
+}else{
+renderHost();
+}
+}
+
+function renderPlayer(){
+if(!state.started)return;
+let q=questions[state.current];
+if(!q)return;
+
+$("gameTitle").textContent=localStorage.getItem("millionTitle")||"КТО ХОЧЕТ СТАТЬ МИЛЛИОНЕРОМ?";
+$("questionNumber").textContent="ВОПРОС "+(state.current+1)+" ИЗ 15";
 $("gameQuestion").textContent=q.q;
-$("hostMessage").textContent="Выберите один вариант ответа";
+$("message").textContent=state.message||"";
 $("answers").innerHTML="";
+
 q.a.forEach((a,i)=>{
 let b=document.createElement("button");
 b.className="answer";
-b.innerHTML="<b>"+String.fromCharCode(65+i)+":</b> "+a;
+b.innerHTML="<b>"+String.fromCharCode(65+i)+":</b> ";
+b.append(document.createTextNode(a));
+
+if(state.hiddenAnswers.includes(i))b.classList.add("removed");
+if(state.selected===i)b.classList.add("selected");
+
+if(state.revealed){
+if(i===q.c)b.classList.add("correct");
+else if(i===state.selected)b.classList.add("wrong");
+}
+b.disabled=state.selected!==null||state.revealed||state.gameOver||state.hiddenAnswers.includes(i);
 b.onclick=()=>selectAnswer(i);
 $("answers").append(b);
 });
-renderLadder();updateLifelines();
+
+$("life5050").disabled=state.used.fifty||state.selected!==null||state.gameOver;
+$("lifeAudience").disabled=state.used.audience||state.selected!==null||state.gameOver;
+$("lifeFriend").disabled=state.used.friend||state.selected!==null||state.gameOver;
+
+renderLadder();
 }
 
 function renderLadder(){
 $("ladder").innerHTML="";
 prizes.forEach((p,i)=>{
 let d=document.createElement("div");
-d.className="level"+(i===current?" active":"")+(safeLevels.includes(i)?" safe":"");
+d.className="level"+(i===state.current?" active":"")+(safeLevels.includes(i)?" safe":"");
 d.textContent=(i+1)+". "+p.toLocaleString("ru-RU")+" €";
 $("ladder").append(d);
 });
 }
 
+function renderHost(){
+$("hostStatus").textContent=state.started?
+(state.gameOver?"ИГРА ЗАВЕРШЕНА":"Вопрос "+(state.current+1)+" из 15"):"Игра ещё не началась";
+
+if(state.started){
+let q=questions[state.current];
+$("hostQuestion").textContent=q?"Вопрос: "+q.q:"";
+$("hostSelected").textContent=state.selected===null?
+"Игрок ещё не выбрал ответ":
+"Выбран ответ: "+String.fromCharCode(65+state.selected)+" — "+(q?.a[state.selected]||"");
+
+if(state.revealed&&q){
+$("hostSelected").textContent+=" | Правильный ответ: "+String.fromCharCode(65+q.c)+" — "+q.a[q.c];
+}
+}else{
+$("hostQuestion").textContent="";
+$("hostSelected").textContent="";
+}
+}
+
 function selectAnswer(i){
-if(selected!==null||revealed||gameOver)return;
-if(hiddenAnswers.includes(i))return;
-selected=i;
-[...$("answers").children].forEach((b,j)=>{if(j===i)b.classList.add("selected");b.disabled=true});
-$("hostMessage").textContent="Выбран ответ "+String.fromCharCode(65+i)+". Ведущий может открыть правильный ответ.";
+if(state.selected!==null||state.revealed||state.gameOver)return;
+if(state.hiddenAnswers.includes(i))return;
+state.selected=i;
+state.message="Ответ "+String.fromCharCode(65+i)+" выбран. Ожидание ведущего.";
+saveState();
 }
 
 function revealAnswer(){
-if(selected===null){$("hostMessage").textContent="Сначала игрок должен выбрать ответ.";return}
-if(revealed)return;
-revealed=true;
-let correct=questions[current].c;
-[...$("answers").children].forEach((b,j)=>{
-if(j===correct)b.classList.add("correct");
-else if(j===selected)b.classList.add("wrong");
-});
-if(selected===correct){
-$("hostMessage").textContent="ПРАВИЛЬНЫЙ ОТВЕТ! Выигрыш: "+prize(current);
+if(!state.started||state.selected===null||state.revealed||state.gameOver){
+alert("Сначала игрок должен выбрать ответ.");
+return;
+}
+let q=questions[state.current];
+state.revealed=true;
+
+if(state.selected===q.c){
+state.message="ПРАВИЛЬНЫЙ ОТВЕТ! Вы выиграли "+prize(state.current);
 }else{
 let safe=-1;
-safeLevels.forEach(n=>{if(n<current)safe=n});
-let amount=safe>=0?prize(safe):"0 €";
-$("hostMessage").textContent="НЕПРАВИЛЬНО! Игра окончена. Выигрыш: "+amount;
-gameOver=true;
+safeLevels.forEach(n=>{if(n<state.current)safe=n});
+state.message="НЕПРАВИЛЬНО! Игра окончена. Выигрыш: "+(safe>=0?prize(safe):"0 €");
+state.gameOver=true;
 }
+saveState();
 }
 
 function nextQuestion(){
-if(gameOver){$("hostMessage").textContent="Игра завершена. Нажмите «Начать заново».";return}
-if(!revealed||selected===null){$("hostMessage").textContent="Сначала выберите ответ и откройте правильный.";return}
-if(selected!==questions[current].c)return;
-if(current===14){finishGame();return}
-current++;renderQuestion();
+if(!state.started||state.gameOver)return;
+if(!state.revealed||state.selected===null){
+alert("Сначала открой правильный ответ.");
+return;
+}
+if(state.selected!==questions[state.current].c)return;
+if(state.current===14){
+finishGame();
+return;
+}
+state.current++;
+state.selected=null;
+state.revealed=false;
+state.hiddenAnswers=[];
+state.message="Выберите один вариант ответа";
+saveState();
 }
 
 function finishGame(){
-gameOver=true;
-let amount=current>=9?prize(9):current>=4?prize(4):"0 €";
-$("hostMessage").textContent="ПОЗДРАВЛЯЕМ! Игра завершена. Выигрыш: "+amount;
-}
-
-function resetGame(){startGame()}
-
-function updateLifelines(){
-$("life5050").disabled=used.fifty;
-$("lifeAudience").disabled=used.audience;
-$("lifeFriend").disabled=used.friend;
+if(!state.started)return;
+state.gameOver=true;
+let amount=state.current>=9?prize(9):state.current>=4?prize(4):"0 €";
+state.message="ИГРА ЗАВЕРШЕНА! Выигрыш: "+amount;
+saveState();
 }
 
 function use5050(){
-if(used.fifty||selected!==null||revealed||gameOver)return;
-used.fifty=true;
-let correct=questions[current].c;
-let wrong=questions[current].a.map((_,i)=>i).filter(i=>i!==correct);
+if(state.used.fifty||state.selected!==null||state.gameOver)return;
+state.used.fifty=true;
+let correct=questions[state.current].c;
+let wrong=questions[state.current].a.map((_,i)=>i).filter(i=>i!==correct);
 wrong.sort(()=>Math.random()-.5);
-hiddenAnswers=wrong.slice(0,2);
-hiddenAnswers.forEach(i=>$("answers").children[i].classList.add("removed"));
-$("hostMessage").textContent="Подсказка 50:50: два неправильных ответа убраны.";
-updateLifelines();
+state.hiddenAnswers=wrong.slice(0,2);
+state.message="Подсказка 50:50: два неправильных ответа убраны.";
+saveState();
 }
 
 function useAudience(){
-if(used.audience||selected!==null||revealed||gameOver)return;
-used.audience=true;
-let correct=questions[current].c;
-let values=[8,8,8,8];
-let remaining=76;
-for(let i=0;i<4;i++){if(i!==correct){let n=Math.floor(Math.random()*Math.min(remaining,18));values[i]+=n;remaining-=n}}
+if(state.used.audience||state.selected!==null||state.gameOver)return;
+state.used.audience=true;
+let correct=questions[state.current].c;
+let values=[8,8,8,8],remaining=76;
+for(let i=0;i<4;i++){
+if(i!==correct){
+let n=Math.floor(Math.random()*Math.min(remaining,18));
+values[i]+=n;
+remaining-=n;
+}
+}
 values[correct]+=remaining;
 let total=values.reduce((a,b)=>a+b,0);
-let msg=values.map((v,i)=>String.fromCharCode(65+i)+" "+Math.round(v/total*100)+"%").join(" • ");
-$("hostMessage").textContent="Результат голосования зала: "+msg;
-updateLifelines();
+state.message="ГОЛОСОВАНИЕ ЗАЛА: "+values.map((v,i)=>String.fromCharCode(65+i)+" "+Math.round(v/total*100)+"%").join(" • ");
+saveState();
 }
 
 function useFriend(){
-if(used.friend||selected!==null||revealed||gameOver)return;
-used.friend=true;
-let correct=questions[current].c;
+if(state.used.friend||state.selected!==null||state.gameOver)return;
+state.used.friend=true;
+let correct=questions[state.current].c;
 let confidence=65+Math.floor(Math.random()*26);
-$("hostMessage").textContent="Друг думает, что правильный ответ: "+String.fromCharCode(65+correct)+". Уверенность: "+confidence+"%.";
-updateLifelines();
+state.message="Друг считает правильным ответ "+String.fromCharCode(65+correct)+". Уверенность: "+confidence+"%.";
+saveState();
 }
 
 function toggleFullscreen(){
-if(!document.fullscreenElement){document.documentElement.requestFullscreen?.()}
-else{document.exitFullscreen?.()}
+if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();
+else document.exitFullscreen?.();
 }
 
-function showEditor(){hideAll();$("editor").classList.remove("hidden");renderEditor()}
+function showEditor(){
+if(playerMode)return;
+hideAll();
+$("editor").classList.remove("hidden");
+renderEditor();
+}
+
 function renderEditor(){
 $("questionList").innerHTML="";
 questions.forEach((q,i)=>{
-let d=document.createElement("div");d.className="editorItem";
+let d=document.createElement("div");
+d.className="editorItem";
 d.innerHTML="<b>Вопрос "+(i+1)+"</b><textarea class='qtext'></textarea><div class='answersEdit'></div><label>Правильный ответ</label><select class='correct'></select><button class='delete'>Удалить вопрос</button>";
 d.querySelector(".qtext").value=q.q;
 let area=d.querySelector(".answersEdit");
-q.a.forEach((a,j)=>{let inp=document.createElement("input");inp.className="atext";inp.placeholder="Ответ "+String.fromCharCode(65+j);inp.value=a;area.append(inp)});
+q.a.forEach((a,j)=>{
+let inp=document.createElement("input");
+inp.className="atext";
+inp.placeholder="Ответ "+String.fromCharCode(65+j);
+inp.value=a;
+area.append(inp);
+});
 let sel=d.querySelector(".correct");
-q.a.forEach((a,j)=>{let o=document.createElement("option");o.value=j;o.textContent="Ответ "+String.fromCharCode(65+j);sel.append(o)});
+q.a.forEach((a,j)=>{
+let o=document.createElement("option");
+o.value=j;
+o.textContent="Ответ "+String.fromCharCode(65+j);
+sel.append(o);
+});
 sel.value=q.c;
-d.querySelector(".delete").onclick=()=>{collectEditor();questions.splice(i,1);renderEditor()};
+d.querySelector(".delete").onclick=()=>{
+collectEditor();
+questions.splice(i,1);
+renderEditor();
+};
 $("questionList").append(d);
 });
 }
+
 function collectEditor(){
 questions=[...$("questionList").children].map(d=>({
 q:d.querySelector(".qtext").value,
@@ -311,63 +463,116 @@ a:[...d.querySelectorAll(".atext")].map(x=>x.value),
 c:Number(d.querySelector(".correct").value)
 }));
 }
-function addQuestion(){collectEditor();questions.push({q:"Новый вопрос",a:["Ответ А","Ответ Б","Ответ В","Ответ Г"],c:0});renderEditor()}
+
+function addQuestion(){
+collectEditor();
+questions.push({q:"Новый вопрос",a:["Ответ А","Ответ Б","Ответ В","Ответ Г"],c:0});
+renderEditor();
+}
+
 function saveQuestions(){
 collectEditor();
+if(questions.some(q=>!q.q.trim()||q.a.length!==4||q.a.some(a=>!a.trim())||q.c<0||q.c>3)){
+alert("Проверь вопросы и четыре варианта ответа.");
+return;
+}
 localStorage.setItem("millionQuestions",JSON.stringify(questions));
 alert("Вопросы сохранены!");
 }
+
 function exportQuestions(){
 collectEditor();
 let blob=new Blob([JSON.stringify(questions,null,2)],{type:"application/json"});
-let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="millionaire-questions.json";a.click();
+let a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="millionaire-questions.json";
+a.click();
 URL.revokeObjectURL(a.href);
 }
+
 function importQuestions(e){
-let f=e.target.files[0];if(!f)return;
+let f=e.target.files[0];
+if(!f)return;
 let r=new FileReader();
-r.onload=()=>{try{questions=JSON.parse(r.result);renderEditor();saveQuestions()}catch{alert("Не удалось прочитать файл")}};
+r.onload=()=>{
+try{
+let data=JSON.parse(r.result);
+if(!Array.isArray(data))throw new Error();
+questions=data;
+renderEditor();
+saveQuestions();
+}catch(err){alert("Не удалось прочитать файл.");}
+};
 r.readAsText(f);
+e.target.value="";
 }
 
 function showSettings(){
-hideAll();$("settings").classList.remove("hidden");
-$("titleInput").value=$("gameTitle").textContent;
+if(playerMode)return;
+hideAll();
+$("settings").classList.remove("hidden");
+$("titleInput").value=localStorage.getItem("millionTitle")||$("gameTitle").textContent;
+$("colorInput").value=localStorage.getItem("millionColor")||"#06132e";
 }
+
 function loadImage(e,type){
-let file=e.target.files[0];if(!file)return;
+let file=e.target.files[0];
+if(!file)return;
 let r=new FileReader();
 r.onload=()=>{
 if(type==="background"){
 localStorage.setItem("millionBackground",r.result);
-document.body.style.backgroundImage=`url(${r.result})`;
+document.body.style.backgroundImage="url("+r.result+")";
 document.body.style.backgroundSize="cover";
 }else{
 localStorage.setItem("millionLogo",r.result);
-$("logo").src=r.result;$("logo").classList.remove("hidden");
+$("logo").src=r.result;
+$("logo").classList.remove("hidden");
 }
 };
 r.readAsDataURL(file);
 }
+
 function saveSettings(){
-$("gameTitle").textContent=$("titleInput").value||"КТО ХОЧЕТ СТАТЬ МИЛЛИОНЕРОМ?";
-localStorage.setItem("millionTitle",$("gameTitle").textContent);
-let color=$("colorInput").value;
-localStorage.setItem("millionColor",color);
-document.body.style.backgroundColor=color;
+let title=$("titleInput").value||"КТО ХОЧЕТ СТАТЬ МИЛЛИОНЕРОМ?";
+localStorage.setItem("millionTitle",title);
+localStorage.setItem("millionColor",$("colorInput").value);
+$("gameTitle").textContent=title;
+document.body.style.backgroundColor=$("colorInput").value;
 backMenu();
 }
 
-$("gameTitle").textContent=localStorage.getItem("millionTitle")||$("gameTitle").textContent;
+function applySettings(){
+$("gameTitle").textContent=localStorage.getItem("millionTitle")||"КТО ХОЧЕТ СТАТЬ МИЛЛИОНЕРОМ?";
 if(localStorage.getItem("millionBackground")){
-document.body.style.backgroundImage=`url(${localStorage.getItem("millionBackground")})`;
+document.body.style.backgroundImage="url("+localStorage.getItem("millionBackground")+")";
 document.body.style.backgroundSize="cover";
 }
+if(localStorage.getItem("millionColor"))document.body.style.backgroundColor=localStorage.getItem("millionColor");
 if(localStorage.getItem("millionLogo")){
 $("logo").src=localStorage.getItem("millionLogo");
 $("logo").classList.remove("hidden");
 }
-if(localStorage.getItem("millionColor"))document.body.style.backgroundColor=localStorage.getItem("millionColor");
+}
+
+applySettings();
+
+try{
+let saved=JSON.parse(localStorage.getItem("millionGameState")||"null");
+if(saved)state=saved;
+}catch(e){}
+
+if(playerMode){
+$("header").id="playerHeader";
+$("menu").classList.add("hidden");
+$("host").classList.add("hidden");
+$("editor").classList.add("hidden");
+$("settings").classList.add("hidden");
+render();
+}else{
+backMenu();
+}
+
 </script>
 </body>
 </html>
