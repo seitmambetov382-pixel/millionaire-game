@@ -1,0 +1,241 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кто хочет стать миллионером?</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#050b27;color:white;
+ font-family:Arial,sans-serif;
+ min-height:100vh;text-align:center;
+ background-size:cover;background-position:center;
+}
+.app{max-width:1000px;margin:auto;padding:20px}
+h1{color:#ffd45a;font-size:clamp(25px,5vw,42px)}
+.logo{max-width:150px;max-height:100px;object-fit:contain}
+.panel{background:#101b49;border:2px solid #d5a83b;
+ border-radius:18px;padding:20px;margin:18px auto}
+.question{font-size:clamp(20px,4vw,30px);padding:25px}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.answer{
+ background:#142c70;color:white;border:2px solid #d5a83b;
+ border-radius:30px;padding:17px;font-size:18px;
+ cursor:pointer;
+}
+.answer:hover{background:#254b9b}
+.answer.correct{background:#168344}
+.answer.wrong{background:#a32636}
+button{cursor:pointer}
+.mainbtn{
+ background:#d5a83b;color:#10152d;border:0;
+ border-radius:30px;padding:15px 28px;
+ font-size:18px;font-weight:bold;margin:10px;
+}
+.hidden{display:none!important}
+.status{color:#ffd45a;font-size:20px;margin:15px}
+.ladder{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}
+.level{padding:9px 13px;background:#17265b;border-radius:8px}
+.level.active{background:#d5a83b;color:#111;font-weight:bold}
+.host{background:#171d36;border:2px solid #7585bd;
+ border-radius:15px;padding:18px;margin-top:30px;text-align:left}
+textarea{width:100%;height:280px;background:#080e25;color:white;
+ border:1px solid #777;padding:12px;font-size:14px}
+input{max-width:100%;margin:10px}
+label{display:block;margin:15px 0}
+@media(max-width:600px){
+ .answers{grid-template-columns:1fr}
+ .app{padding:10px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<img id="logo" class="logo hidden">
+<h1>КТО ХОЧЕТ СТАТЬ<br>МИЛЛИОНЕРОМ?</h1>
+
+<div class="panel">
+ <div class="status" id="status">Готовы играть?</div>
+ <div class="question" id="question">Добро пожаловать!</div>
+ <div class="answers" id="answers"></div>
+ <button class="mainbtn" id="start" onclick="startGame()">НАЧАТЬ ИГРУ</button>
+ <button class="mainbtn hidden" id="next" onclick="nextQuestion()">ДАЛЬШЕ</button>
+</div>
+
+<div class="ladder" id="ladder"></div>
+
+<div style="margin-top:25px">
+ <button class="mainbtn" onclick="toggleHost()">⚙ МЕНЮ ВЕДУЩЕГО</button>
+</div>
+
+<div class="host hidden" id="host">
+ <h2>Панель ведущего</h2>
+
+ <h3>Редактирование вопросов</h3>
+ <p>Измени вопросы, ответы и правильные варианты. Правильный ответ обозначается цифрой от 0 до 3.</p>
+ <textarea id="editor"></textarea>
+ <button class="mainbtn" onclick="saveQuestions()">СОХРАНИТЬ ВОПРОСЫ</button>
+
+ <hr>
+ <h3>Оформление игры</h3>
+ <label>Свой логотип:
+ <input type="file" accept="image/*" onchange="uploadImage(event,'logo')">
+ </label>
+ <label>Свой фон:
+ <input type="file" accept="image/*" onchange="uploadImage(event,'background')">
+ </label>
+ <button class="mainbtn" onclick="resetDesign()">СБРОСИТЬ ОФОРМЛЕНИЕ</button>
+
+ <hr>
+ <button class="mainbtn" onclick="startGame()">НАЧАТЬ ЗАНОВО</button>
+</div>
+</div>
+
+<script>
+const defaults = [
+{q:"Как называется столица Франции?",a:["Берлин","Париж","Рим","Мадрид"],c:1},
+{q:"Сколько дней в високосном году?",a:["364","365","366","367"],c:2},
+{q:"Какая планета известна как Красная планета?",a:["Венера","Марс","Юпитер","Сатурн"],c:1},
+{q:"Сколько цветов в радуге?",a:["5","6","7","8"],c:2},
+{q:"Кто написал роман «Война и мир»?",a:["Пушкин","Толстой","Достоевский","Чехов"],c:1},
+{q:"Какой океан самый большой?",a:["Атлантический","Индийский","Тихий","Северный Ледовитый"],c:2},
+{q:"Сколько сторон у шестиугольника?",a:["5","6","7","8"],c:1},
+{q:"Какой газ необходим человеку для дыхания?",a:["Азот","Кислород","Водород","Гелий"],c:1},
+{q:"В какой стране находится город Рим?",a:["Испания","Греция","Италия","Франция"],c:2},
+{q:"Как называется самая высокая гора мира?",a:["Эльбрус","Монблан","Эверест","Килиманджаро"],c:2},
+{q:"Сколько минут в одном часе?",a:["50","60","70","100"],c:1},
+{q:"Какое животное является самым крупным на Земле?",a:["Слон","Жираф","Синий кит","Бегемот"],c:2},
+{q:"Как называется прибор для измерения температуры?",a:["Барометр","Термометр","Компас","Спидометр"],c:1},
+{q:"Какой металл обозначается символом Au?",a:["Серебро","Медь","Железо","Золото"],c:3},
+{q:"Сколько будет 12 умножить на 12?",a:["124","132","144","154"],c:2}
+];
+
+let questions=JSON.parse(localStorage.getItem("millionQuestions")||"null")||defaults;
+let current=0;
+let locked=false;
+
+const prizes=["100 €","200 €","300 €","500 €","1 000 €",
+"2 000 €","4 000 €","8 000 €","16 000 €","32 000 €",
+"64 000 €","125 000 €","250 000 €","500 000 €","1 000 000 €"];
+
+function drawLadder(){
+ document.getElementById("ladder").innerHTML=
+ prizes.map((p,i)=>`<div class="level ${i===current?'active':''}">${i+1}. ${p}</div>`).reverse().join("");
+}
+
+function startGame(){
+ current=0;locked=false;
+ document.getElementById("start").classList.add("hidden");
+ document.getElementById("next").classList.add("hidden");
+ showQuestion();
+}
+
+function showQuestion(){
+ locked=false;
+ drawLadder();
+ document.getElementById("status").textContent=
+ "Вопрос "+(current+1)+" из "+questions.length+" | "+prizes[current];
+ document.getElementById("question").textContent=questions[current].q;
+ document.getElementById("answers").innerHTML="";
+ questions[current].a.forEach((answer,i)=>{
+  const b=document.createElement("button");
+  b.className="answer";
+  b.textContent=String.fromCharCode(65+i)+": "+answer;
+  b.onclick=()=>checkAnswer(i,b);
+  document.getElementById("answers").appendChild(b);
+ });
+}
+
+function checkAnswer(i,button){
+ if(locked)return;
+ locked=true;
+ const correct=questions[current].c;
+ document.querySelectorAll(".answer").forEach((b,index)=>{
+  b.disabled=true;
+  if(index===correct)b.classList.add("correct");
+ });
+ if(i!==correct){
+  button.classList.add("wrong");
+  document.getElementById("status").textContent="Неправильный ответ!";
+  document.getElementById("question").textContent=
+   "Игра окончена! Вы выиграли: "+(current>0?prizes[current-1]:"0 €");
+  document.getElementById("next").classList.add("hidden");
+  document.getElementById("start").classList.remove("hidden");
+ }else{
+  document.getElementById("status").textContent="Правильный ответ!";
+  if(current===questions.length-1){
+   document.getElementById("question").textContent="ПОЗДРАВЛЯЕМ! ВЫ МИЛЛИОНЕР!";
+   document.getElementById("next").classList.add("hidden");
+   document.getElementById("start").classList.remove("hidden");
+  }else{
+   document.getElementById("next").classList.remove("hidden");
+  }
+ }
+}
+
+function nextQuestion(){
+ current++;
+ showQuestion();
+ document.getElementById("next").classList.add("hidden");
+}
+
+function toggleHost(){
+ const panel=document.getElementById("host");
+ panel.classList.toggle("hidden");
+ document.getElementById("editor").value=JSON.stringify(questions,null,2);
+}
+
+function saveQuestions(){
+ try{
+  const data=JSON.parse(document.getElementById("editor").value);
+  if(!Array.isArray(data)||data.length===0)throw Error();
+  data.forEach(q=>{
+   if(typeof q.q!=="string"||!Array.isArray(q.a)||q.a.length!==4||
+   !Number.isInteger(q.c)||q.c<0||q.c>3)throw Error();
+  });
+  questions=data;
+  localStorage.setItem("millionQuestions",JSON.stringify(questions));
+  alert("Вопросы сохранены!");
+  startGame();
+ }catch(e){alert("Ошибка! Проверь формат вопросов и правильные ответы.");}
+}
+
+function uploadImage(event,type){
+ const file=event.target.files[0];
+ if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  if(type==="logo"){
+   const logo=document.getElementById("logo");
+   logo.src=reader.result;logo.classList.remove("hidden");
+   localStorage.setItem("millionLogo",reader.result);
+  }else{
+   document.body.style.backgroundImage=`url("${reader.result}")`;
+   localStorage.setItem("millionBackground",reader.result);
+  }
+ };
+ reader.readAsDataURL(file);
+}
+
+function resetDesign(){
+ localStorage.removeItem("millionLogo");
+ localStorage.removeItem("millionBackground");
+ document.getElementById("logo").classList.add("hidden");
+ document.body.style.backgroundImage="";
+ alert("Оформление сброшено!");
+}
+
+const savedLogo=localStorage.getItem("millionLogo");
+if(savedLogo){
+ document.getElementById("logo").src=savedLogo;
+ document.getElementById("logo").classList.remove("hidden");
+}
+const savedBg=localStorage.getItem("millionBackground");
+if(savedBg)document.body.style.backgroundImage=`url("${savedBg}")`;
+
+drawLadder();
+</script>
+</body>
+</html>
