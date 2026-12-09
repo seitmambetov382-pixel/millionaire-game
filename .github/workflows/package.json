@@ -1,0 +1,21 @@
+{
+  "name": "millionaire-game",
+  "version": "1.0.0",
+  "description": "Кто хочет стать миллионером",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.millionaire.game",
+    "productName": "Millionaire",
+    "win": {
+      "target": "nsis"
+    }
+  }
+}
