@@ -1,28 +1,30 @@
+
 name: Build Windows EXE
 
 on:
-workflow_dispatch:
+  workflow_dispatch:
 
 jobs:
-build:
-runs-on: windows-latest
-steps:
-- name: Checkout
-uses: actions/checkout@v4
+  build:
+    runs-on: windows-latest
 
-- name: Setup Node
-uses: actions/setup-node@v4
-with:
-node-version: 22
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-- name: Install dependencies
-run: npm install
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
-- name: Build EXE
-run: npx electron-builder --win nsis
+      - name: Install dependencies
+        run: npm install
 
-- name: Upload EXE
-uses: actions/upload-artifact@v4
-with:
-name: Millionaire-Windows
-path: dist/*.exe
+      - name: Build EXE
+        run: npx electron-builder --win nsis
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: Millionaire-Windows
+          path: dist/*.exe
